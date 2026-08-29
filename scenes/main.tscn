@@ -1,0 +1,79 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/raycaster.gd" id="2_raycaster"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="Raycaster" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_raycaster")
+
+[node name="UI" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopRight" type="VBoxContainer" parent="UI"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -240.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 130.0
+grow_horizontal = 0
+
+[node name="FPSLabel" type="Label" parent="UI/TopRight"]
+layout_mode = 2
+text = "FPS: 60"
+horizontal_alignment = 2
+
+[node name="StatsLabel" type="Label" parent="UI/TopRight"]
+layout_mode = 2
+text = "Pos: (0.0, 0.0)\nAngle: 0°\nRays: 320 (Standard)"
+horizontal_alignment = 2
+
+[node name="HelpPanel" type="PanelContainer" parent="UI"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -150.0
+offset_right = 380.0
+offset_bottom = -16.0
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="UI/HelpPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="HelpText" type="Label" parent="UI/HelpPanel/Margin"]
+layout_mode = 2
+text = "• WASD: Move (W/S forward/back, A/D strafe)
+• Shift: Sprint
+• Mouse / Left-Right Arrows / Q-E: Look
+• Left Click: Capture Mouse | ESC: Free Mouse
+• M: Toggle Minimap | R: Cycle Resolution
+• H / F1: Toggle Help Panel"
