@@ -12,7 +12,7 @@ var collision_radius: float = 0.25
 
 var mouse_captured: bool = true
 
-func _init(start_pos: Vector2 = Vector2(2.5, 2.5), start_angle: float = 0.0):
+func _init(start_pos: Vector2 = Vector2(2.5, 2.5), start_angle: float = 0.0) -> void:
 	position = start_pos
 	angle = start_angle
 
@@ -22,11 +22,11 @@ func handle_mouse_motion(relative_x: float) -> void:
 		angle = wrapf(angle, 0.0, TAU)
 
 func update(delta: float, world_map: WorldMap) -> void:
-	# 1. Turn inputs (Mouse, Arrow keys, Q/E)
+	# 1. Turn inputs (mouse and arrow keys)
 	var turn_dir: float = 0.0
-	if _is_key_down(KEY_LEFT) or _is_key_down(KEY_Q) or Input.is_action_pressed("turn_left"):
+	if _is_key_down(KEY_LEFT) or Input.is_action_pressed("turn_left"):
 		turn_dir -= 1.0
-	if _is_key_down(KEY_RIGHT) or _is_key_down(KEY_E) or Input.is_action_pressed("turn_right"):
+	if _is_key_down(KEY_RIGHT) or Input.is_action_pressed("turn_right"):
 		turn_dir += 1.0
 	
 	angle += turn_dir * turn_speed * delta
@@ -66,10 +66,10 @@ func _move_and_slide(delta_move: Vector2, world_map: WorldMap) -> void:
 		var check_x: float = target_x + (collision_radius if delta_move.x > 0 else -collision_radius)
 		
 		var blocked_x: bool = false
-		for offset_y in [-collision_radius, 0.0, collision_radius]:
+		for offset_y: float in [-collision_radius, 0.0, collision_radius]:
 			var check_grid_x: int = int(floor(check_x))
 			var check_grid_y: int = int(floor(position.y + offset_y))
-			if world_map.is_wall(check_grid_x, check_grid_y):
+			if world_map.blocks_player(check_grid_x, check_grid_y):
 				blocked_x = true
 				break
 		
@@ -82,10 +82,10 @@ func _move_and_slide(delta_move: Vector2, world_map: WorldMap) -> void:
 		var check_y: float = target_y + (collision_radius if delta_move.y > 0 else -collision_radius)
 		
 		var blocked_y: bool = false
-		for offset_x in [-collision_radius, 0.0, collision_radius]:
+		for offset_x: float in [-collision_radius, 0.0, collision_radius]:
 			var check_grid_x: int = int(floor(position.x + offset_x))
 			var check_grid_y: int = int(floor(check_y))
-			if world_map.is_wall(check_grid_x, check_grid_y):
+			if world_map.blocks_player(check_grid_x, check_grid_y):
 				blocked_y = true
 				break
 		
