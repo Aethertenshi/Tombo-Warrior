@@ -51,7 +51,7 @@ layout_mode = 2
 text = "Tombo-Warrior Door Slice
 Level: +0  Status: PLAYING
 Correct: 0  Wrong: 0
-Door reroll: 12.0s
+Door reroll: 28.0s
 Enemy: inactive"
 horizontal_alignment = 2
 
@@ -141,7 +141,55 @@ text = "• WASD: Move (W/S forward/back, A/D strafe)
 • Shift: Sprint
 • Mouse / Left-Right Arrows: Look
 • E: Open a nearby door while facing it
-• Clean brown/gold = correct | dark/cracked = wrong
+• Doors share one color: inspect cracks and damage
 • Left Click: Swing baton | ESC: Free Mouse
 • M: Toggle Minimap | R: Cycle Resolution
 • H / F1: Toggle Help Panel"
+
+[node name="ResultsPanel" type="PanelContainer" parent="UI"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -230.0
+offset_top = -140.0
+offset_right = 230.0
+offset_bottom = 140.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="UI/ResultsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 28
+
+[node name="Content" type="VBoxContainer" parent="UI/ResultsPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="ResultTitleLabel" type="Label" parent="UI/ResultsPanel/Margin/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "YOU DIED"
+horizontal_alignment = 1
+
+[node name="ResultStatsLabel" type="Label" parent="UI/ResultsPanel/Margin/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Correct doors: 0
+Wrong doors: 0
+Time: 00:00"
+horizontal_alignment = 1
+
+[node name="RestartLabel" type="Label" parent="UI/ResultsPanel/Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_override_font_sizes/font_size = 18
+text = "Press Enter to restart"
+horizontal_alignment = 1

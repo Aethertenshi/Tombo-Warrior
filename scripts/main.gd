@@ -13,8 +13,12 @@ const Boss = preload("res://scripts/boss.gd")
 @onready var health_label: Label = $UI/HealthLabel
 @onready var hit_label: Label = $UI/HitLabel
 @onready var boss_health_bar: ProgressBar = $UI/BossHealthBar
+@onready var results_panel: PanelContainer = $UI/ResultsPanel
+@onready var result_title_label: Label = $UI/ResultsPanel/Margin/Content/ResultTitleLabel
+@onready var result_stats_label: Label = $UI/ResultsPanel/Margin/Content/ResultStatsLabel
 
-const DOOR_REROLL_SECONDS: float = 12.0
+const DOOR_REROLL_SECONDS: float = 28.0
+const DOOR_REROLL_WARNING_SECONDS: float = 5.0
 const DOOR_INTERACTION_DISTANCE: float = 1.65
 const DOOR_MINIMUM_FACING_DOT: float = 0.72
 const CHOICE_FEEDBACK_SECONDS: float = 1.4
@@ -37,6 +41,7 @@ var choice_feedback_time_remaining: float = 0.0
 var choice_feedback_text: String = ""
 var hit_feedback_time_remaining: float = 0.0
 var baton_attack_cooldown_remaining: float = 0.0
+var door_reroll_warning_shown: bool = false
 
 var resolution_presets: Array[int] = [160, 320, 640, 1152]
 var current_res_index: int = 1
@@ -64,7 +69,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif game_state.status == GameState.Status.PLAYING or game_state.status == GameState.Status.BOSS_FIGHT:
 				_try_baton_attack()
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.is_action_pressed("interact"):
+		if event.keycode == KEY_ENTER and _is_terminal_status():
+			_restart_game()
+		elif event.is_action_pressed("interact"):
 			_try_interact_with_door()
 		elif event.keycode == KEY_ESCAPE:
 			_set_mouse_capture(false)
@@ -77,6 +84,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	game_state.advance_elapsed_time(delta)
 	match game_state.status:
 		GameState.Status.PLAYING:
 			_update_playing(delta)
@@ -85,6 +93,8 @@ func _process(delta: float) -> void:
 
 	choice_feedback_time_remaining = maxf(0.0, choice_feedback_time_remaining - delta)
 	hit_feedback_time_remaining = maxf(0.0, hit_feedback_time_remaining - delta)
+	if _is_terminal_status() and player.mouse_captured:
+		_set_mouse_capture(false)
 	_update_ui()
 
 
@@ -99,8 +109,7 @@ func _update_playing(delta: float) -> void:
 func _update_boss_fight(delta: float) -> void:
 	baton_attack_cooldown_remaining = maxf(0.0, baton_attack_cooldown_remaining - delta)
 	player.update(delta, world_map)
-	boss.update(delta, player.position, world_map)
-	_apply_player_damage(boss.try_attack(player.position))
+	_apply_player_damage(boss.update(delta, player.position, world_map))
 
 
 func _apply_player_damage(damage: int) -> void:
@@ -118,7 +127,12 @@ func _update_door_timer(delta: float) -> void:
 	if door_reroll_time_remaining <= 0.0:
 		world_map.reroll_door_identities()
 		door_reroll_time_remaining = DOOR_REROLL_SECONDS
+		door_reroll_warning_shown = false
 		choice_feedback_text = "DOORS REROLLED — OBSERVE AGAIN"
+		choice_feedback_time_remaining = CHOICE_FEEDBACK_SECONDS
+	elif door_reroll_time_remaining <= DOOR_REROLL_WARNING_SECONDS and not door_reroll_warning_shown:
+		door_reroll_warning_shown = true
+		choice_feedback_text = "DOORS SHIFTING SOON"
 		choice_feedback_time_remaining = CHOICE_FEEDBACK_SECONDS
 
 
@@ -169,6 +183,7 @@ func _reset_room(activate_enemy: bool) -> void:
 		game_state.status == GameState.Status.BOSS_FIGHT
 	)
 	door_reroll_time_remaining = DOOR_REROLL_SECONDS
+	door_reroll_warning_shown = false
 
 
 func _try_baton_attack() -> void:
@@ -239,6 +254,50 @@ func _get_interactable_door() -> DoorData:
 	return closest_door
 
 
+func _restart_game() -> void:
+	game_state.reset()
+	world_map.rebuild_room()
+	player.position = world_map.get_spawn_position()
+	player.angle = world_map.get_spawn_angle()
+	enemy.reset(world_map.get_enemy_spawn_position(), false)
+	boss.reset(world_map.get_boss_spawn_position(), false)
+	door_reroll_time_remaining = DOOR_REROLL_SECONDS
+	door_reroll_warning_shown = false
+	choice_feedback_time_remaining = 0.0
+	choice_feedback_text = ""
+	hit_feedback_time_remaining = 0.0
+	baton_attack_cooldown_remaining = 0.0
+	results_panel.visible = false
+	_set_mouse_capture(true)
+
+
+func _is_terminal_status() -> bool:
+	return (
+		game_state.status == GameState.Status.ESCAPED
+		or game_state.status == GameState.Status.WON
+		or game_state.status == GameState.Status.LOST
+	)
+
+
+func _get_result_title() -> String:
+	match game_state.status:
+		GameState.Status.ESCAPED:
+			return "ESCAPED"
+		GameState.Status.WON:
+			return "BOSS DEFEATED"
+		GameState.Status.LOST:
+			return "YOU DIED"
+		_:
+			return ""
+
+
+func _format_elapsed_time() -> String:
+	var total_seconds: int = int(floor(game_state.elapsed_time_seconds))
+	var minutes: int = total_seconds / 60
+	var seconds: int = total_seconds % 60
+	return "%02d:%02d" % [minutes, seconds]
+
+
 func _update_ui() -> void:
 	fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
 	health_label.text = "HP: %d / %d" % [game_state.health, game_state.max_health]
@@ -246,6 +305,14 @@ func _update_ui() -> void:
 	boss_health_bar.visible = game_state.status == GameState.Status.BOSS_FIGHT and boss.active
 	boss_health_bar.max_value = float(boss.max_health)
 	boss_health_bar.value = float(boss.health)
+	results_panel.visible = _is_terminal_status()
+	if results_panel.visible:
+		result_title_label.text = _get_result_title()
+		result_stats_label.text = "Correct doors: %d\nWrong doors: %d\nTime: %s" % [
+			game_state.correct_choice_count,
+			game_state.wrong_choice_count,
+			_format_elapsed_time(),
+		]
 	var deg_angle: float = rad_to_deg(player.angle)
 	var reroll_text: String = "%.1fs" % door_reroll_time_remaining if world_map.can_reroll_doors() else "--"
 	stats_label.text = "Tombo-Warrior Door Slice\nLevel: %+d  Status: %s\nCorrect: %d  Wrong: %d\nDoor reroll: %s\nEnemy: %s\nPos: (%.2f, %.2f)  Angle: %.1f°\nRays: %d (%s)" % [
@@ -262,7 +329,9 @@ func _update_ui() -> void:
 		_get_res_name(current_res_index),
 	]
 
-	if choice_feedback_time_remaining > 0.0:
+	if _is_terminal_status():
+		interaction_label.visible = false
+	elif choice_feedback_time_remaining > 0.0:
 		interaction_label.text = choice_feedback_text
 		interaction_label.visible = true
 	elif game_state.status != GameState.Status.PLAYING:

@@ -29,6 +29,10 @@ func get_interaction_point() -> Vector2:
 	return Vector2(cell) + Vector2(0.5, 0.5) + inward_normal * 0.5
 
 
+func get_interaction_cell() -> Vector2i:
+	return cell + Vector2i(roundi(inward_normal.x), roundi(inward_normal.y))
+
+
 func can_interact(
 	player_position: Vector2,
 	player_forward: Vector2,

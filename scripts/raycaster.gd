@@ -280,8 +280,10 @@ func _draw_boss_billboard(
 		return
 
 	var sprite_center_x: float = screen_size.x * 0.5 + (camera_x / depth) * dist_to_proj_plane
-	var sprite_height: float = boss_world_height * dist_to_proj_plane / depth
-	var sprite_width: float = boss_world_width * dist_to_proj_plane / depth
+	var windup_pulse: float = boss.get_windup_pulse()
+	var pulse_scale: float = 1.0 + windup_pulse * 0.10
+	var sprite_height: float = boss_world_height * pulse_scale * dist_to_proj_plane / depth
+	var sprite_width: float = boss_world_width * pulse_scale * dist_to_proj_plane / depth
 	var sprite_left: float = sprite_center_x - sprite_width * 0.5
 	var sprite_top: float = center_y - sprite_height * 0.5
 	var start_ray: int = maxi(0, int(floor(sprite_left / column_width)))
@@ -291,6 +293,8 @@ func _draw_boss_billboard(
 
 	var fog_factor: float = pow(clampf(depth / max_view_distance, 0.0, 1.0), 1.3)
 	var boss_base_color: Color = boss_enraged_color if boss.is_enraged() else boss_placeholder_color
+	if boss.is_winding_up():
+		boss_base_color = boss_base_color.lerp(Color(1.0, 0.92, 0.45), 0.35 + windup_pulse * 0.60)
 	var body_color: Color = boss_base_color.lerp(fog_color, fog_factor)
 	var dark_color: Color = boss_base_color.darkened(0.38).lerp(fog_color, fog_factor)
 	for ray_index: int in range(start_ray, end_ray + 1):
@@ -350,17 +354,26 @@ func _draw_door_details(
 	is_escape: bool
 ) -> void:
 	var fog_amount: float = pow(clampf(distance / max_view_distance, 0.0, 1.0), 1.3)
-	var trim_base_color: Color = Color(0.58, 1.0, 0.68) if is_escape else Color(0.95, 0.68, 0.18) if is_correct else Color(0.30, 0.18, 0.10)
+	var trim_base_color: Color = Color(0.58, 1.0, 0.68) if is_escape else Color(0.82, 0.58, 0.18)
 	var trim_color: Color = trim_base_color.lerp(fog_color, fog_amount)
 	var inset_base_color: Color = Color(0.12, 0.30, 0.16) if is_escape else Color(0.22, 0.08, 0.025)
 	var inset_color: Color = inset_base_color.lerp(fog_color, fog_amount)
 	if door_u < 0.09 or door_u > 0.91:
-		draw_rect(Rect2(draw_x, draw_start_y, column_width + 0.5, line_height), trim_color)
+		var frame_warp: float = 0.0
+		if not is_correct and not is_escape:
+			frame_warp = sin(door_u * 41.0) * line_height * 0.012
+		draw_rect(
+			Rect2(draw_x, draw_start_y + frame_warp, column_width + 0.5, line_height - absf(frame_warp)),
+			trim_color
+		)
 		return
 
 	var rail_height: float = maxf(1.0, line_height * 0.035)
-	draw_rect(Rect2(draw_x, draw_start_y + line_height * 0.14, column_width + 0.5, rail_height), trim_color)
-	draw_rect(Rect2(draw_x, draw_start_y + line_height * 0.82, column_width + 0.5, rail_height), trim_color)
+	var panel_warp: float = 0.0
+	if not is_correct and not is_escape:
+		panel_warp = sin(door_u * 19.0) * line_height * 0.012
+	draw_rect(Rect2(draw_x, draw_start_y + line_height * 0.14 + panel_warp, column_width + 0.5, rail_height), trim_color)
+	draw_rect(Rect2(draw_x, draw_start_y + line_height * 0.82 - panel_warp, column_width + 0.5, rail_height), trim_color)
 	if door_u > 0.47 and door_u < 0.53:
 		draw_rect(Rect2(draw_x, draw_start_y, column_width + 0.5, line_height), inset_color)
 	elif door_u > 0.72 and door_u < 0.78:
@@ -375,6 +388,9 @@ func _draw_door_details(
 		if door_u > 0.48 and door_u < 0.88:
 			var lower_crack_y: float = draw_start_y + line_height * (0.70 - (door_u - 0.48) * 0.42)
 			draw_rect(Rect2(draw_x, lower_crack_y, column_width + 0.5, maxf(1.0, line_height * 0.02)), crack_color)
+		if door_u > 0.67 and door_u < 0.83:
+			var handle_damage_y: float = draw_start_y + line_height * (0.49 + absf(door_u - 0.75) * 0.35)
+			draw_rect(Rect2(draw_x, handle_damage_y, column_width + 0.5, maxf(1.0, line_height * 0.014)), crack_color)
 
 func _draw_ceiling_and_floor(screen_size: Vector2, center_y: float) -> void:
 	# Ceiling rectangle
@@ -410,7 +426,7 @@ func _draw_minimap() -> void:
 			var tile_rect: Rect2 = Rect2(tile_pos, Vector2(tile_sz - 0.5, tile_sz - 0.5))
 
 			if tile > 0:
-				var wall_c: Color = world_map.wall_colors.get(tile, Color(0.7, 0.7, 0.7))
+				var wall_c: Color = world_map.get_minimap_tile_color(tile)
 				draw_rect(tile_rect, wall_c)
 			else:
 				draw_rect(tile_rect, Color(0.12, 0.12, 0.15, 0.6))

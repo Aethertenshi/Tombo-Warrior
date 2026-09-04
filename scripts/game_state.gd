@@ -17,7 +17,22 @@ var correct_choice_count: int = 0
 var wrong_choice_count: int = 0
 var max_health: int = 100
 var health: int = 100
+var elapsed_time_seconds: float = 0.0
 var status: Status = Status.PLAYING
+
+
+func reset() -> void:
+	current_level = 0
+	correct_choice_count = 0
+	wrong_choice_count = 0
+	health = max_health
+	elapsed_time_seconds = 0.0
+	status = Status.PLAYING
+
+
+func advance_elapsed_time(delta: float) -> void:
+	if delta > 0.0 and (status == Status.PLAYING or status == Status.BOSS_FIGHT):
+		elapsed_time_seconds += delta
 
 
 func apply_damage(amount: int) -> void:

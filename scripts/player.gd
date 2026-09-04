@@ -15,6 +15,8 @@ var mouse_captured: bool = true
 func _init(start_pos: Vector2 = Vector2(2.5, 2.5), start_angle: float = 0.0) -> void:
 	position = start_pos
 	angle = start_angle
+	
+
 
 func handle_mouse_motion(relative_x: float) -> void:
 	if mouse_captured:
